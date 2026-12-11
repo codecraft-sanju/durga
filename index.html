@@ -1,0 +1,1788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>For Durga • One Question</title>
+
+  <!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================
+       1. DESIGN TOKENS & RESET
+       ========================================= */
+    :root {
+      --bg-deep: #09050f;
+      --bg-velvet: #1a0a1e;
+      --glass-bg: rgba(24, 12, 34, 0.62);
+      --glass-border: rgba(255, 220, 238, 0.16);
+      --glass-border-bright: rgba(255, 182, 217, 0.34);
+
+      --text-main: #fff7fb;
+      --text-soft: rgba(244, 225, 238, 0.78);
+      --text-muted: rgba(210, 180, 205, 0.56);
+
+      --rose: #ff5d9e;
+      --rose-light: #ff9ec4;
+      --gold: #fbbf24;
+      --violet: #c084fc;
+
+      --font-serif: 'Playfair Display', Georgia, serif;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      background: radial-gradient(circle at 50% 18%, var(--bg-velvet) 0%, var(--bg-deep) 78%);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* =========================================
+       2. AMBIENT AURORA BLOBS & FULLSCREEN CANVAS
+       ========================================= */
+    .aurora-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(88px);
+      opacity: 0.48;
+      will-change: transform;
+    }
+
+    .blob-rose {
+      width: 310px;
+      height: 310px;
+      top: -80px;
+      left: -70px;
+      background: radial-gradient(circle, rgba(255, 93, 158, 0.55) 0%, transparent 70%);
+      animation: breatheA 14s ease-in-out infinite alternate;
+    }
+
+    .blob-gold {
+      width: 260px;
+      height: 260px;
+      top: 38%;
+      right: -90px;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.34) 0%, transparent 70%);
+      animation: breatheB 18s ease-in-out infinite alternate;
+    }
+
+    .blob-violet {
+      width: 340px;
+      height: 340px;
+      bottom: -100px;
+      left: 10%;
+      background: radial-gradient(circle, rgba(192, 132, 252, 0.42) 0%, transparent 72%);
+      animation: breatheC 16s ease-in-out infinite alternate;
+    }
+
+    @keyframes breatheA {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(45px, 55px, 0) scale(1.16); }
+    }
+    @keyframes breatheB {
+      0% { transform: translate3d(0, 0, 0) scale(0.95); }
+      100% { transform: translate3d(-45px, -35px, 0) scale(1.14); }
+    }
+    @keyframes breatheC {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(35px, -45px, 0) scale(1.12); }
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* =========================================
+       3. FLOATING SOUND TOGGLE
+       ========================================= */
+    .sound-btn {
+      position: fixed;
+      top: calc(14px + var(--safe-top));
+      right: max(14px, calc(50% - 215px + 14px));
+      z-index: 50;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: rgba(20, 10, 28, 0.65);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+
+    .sound-btn:active {
+      transform: scale(0.9);
+    }
+
+    .sound-btn.muted {
+      color: var(--text-muted);
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+
+    /* =========================================
+       4. SINGLE-SCREEN MOBILE SHELL
+       ========================================= */
+    .stage-shell {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 430px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: calc(18px + var(--safe-top)) 16px calc(20px + var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* =========================================
+       5. PROPOSAL GLASSMORPHISM CARD
+       ========================================= */
+    .proposal-card {
+      width: 100%;
+      border-radius: 30px;
+      padding: 22px 18px 20px;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.08) 0%, var(--glass-bg) 55%, rgba(16, 7, 24, 0.82) 100%);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 28px 65px rgba(0, 0, 0, 0.58),
+        0 0 48px rgba(255, 93, 158, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .proposal-card.hidden-state {
+      opacity: 0;
+      transform: scale(0.94) translateY(16px);
+      pointer-events: none;
+      display: none;
+    }
+
+    .top-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 93, 158, 0.12);
+      border: 1px solid rgba(255, 158, 196, 0.28);
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--rose-light);
+      box-shadow: 0 0 20px rgba(255, 93, 158, 0.2);
+      margin-bottom: 12px;
+    }
+
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--rose);
+      box-shadow: 0 0 8px var(--rose);
+      animation: pulseDot 2s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    /* Speech Bubble above Heart */
+    .speech-bubble {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 32px;
+      padding: 6px 15px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 210, 232, 0.24);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #ffe8f3;
+      margin-bottom: 4px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
+    }
+
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 50%;
+      transform: translateX(-50%) rotate(45deg);
+      width: 9px;
+      height: 9px;
+      background: rgba(34, 18, 46, 0.95);
+      border-right: 1px solid rgba(255, 210, 232, 0.24);
+      border-bottom: 1px solid rgba(255, 210, 232, 0.24);
+    }
+
+    .speech-bubble.pop {
+      animation: bubblePop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes bubblePop {
+      0% { transform: scale(0.88); }
+      55% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+
+    /* =========================================
+       6. MOOD-REACTIVE 3D KAWAII HEART SVG
+       ========================================= */
+    .heart-stage {
+      position: relative;
+      width: 176px;
+      height: 158px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 2px 0 6px;
+    }
+
+    .heart-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .heart-float-group {
+      transform-origin: 100px 92px;
+      animation: heartFloat 3.4s ease-in-out infinite;
+    }
+
+    .heart-stage.mood-celebrate .heart-float-group {
+      animation: heartJoyBounce 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+    }
+
+    .heart-stage.mood-shock .heart-float-group {
+      animation: heartWiggle 0.42s ease-in-out;
+    }
+
+    @keyframes heartFloat {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-7px) scale(1.03); }
+    }
+
+    @keyframes heartJoyBounce {
+      0%, 100% { transform: translateY(0px) scale(1.04) rotate(0deg); }
+      40% { transform: translateY(-13px) scale(1.1) rotate(-3deg); }
+      70% { transform: translateY(-4px) scale(1.06) rotate(3deg); }
+    }
+
+    @keyframes heartWiggle {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      25% { transform: translateX(-5px) rotate(-5deg); }
+      75% { transform: translateX(5px) rotate(5deg); }
+    }
+
+    .aura-ring {
+      transform-origin: 100px 92px;
+      animation: auraPulse 3.2s ease-in-out infinite;
+    }
+
+    @keyframes auraPulse {
+      0%, 100% { transform: scale(0.95); opacity: 0.35; }
+      50% { transform: scale(1.09); opacity: 0.72; }
+    }
+
+    .orbit-stars {
+      transform-origin: 100px 92px;
+      animation: orbitSpin 16s linear infinite;
+    }
+
+    @keyframes orbitSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .heart-shadow {
+      transform-origin: 100px 158px;
+      animation: shadowPulse 3.4s ease-in-out infinite;
+    }
+
+    @keyframes shadowPulse {
+      0%, 100% { transform: scaleX(1); opacity: 0.42; }
+      50% { transform: scaleX(0.84); opacity: 0.24; }
+    }
+
+    /* Blink animation for idle eyes */
+    .eye-blink {
+      transform-origin: center;
+      transform-box: fill-box;
+      animation: kawaiiBlink 4.2s infinite;
+    }
+
+    @keyframes kawaiiBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(0.1); }
+    }
+
+    /* Sweat drop animation */
+    .sweat-drop {
+      animation: sweatFall 1.4s ease-in-out infinite;
+    }
+
+    @keyframes sweatFall {
+      0%, 100% { transform: translateY(0); opacity: 0.9; }
+      50% { transform: translateY(4px); opacity: 1; }
+    }
+
+    /* =========================================
+       7. PROPOSAL HEADLINE & COPY
+       ========================================= */
+    .proposal-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.75rem, 6.8vw, 2.2rem);
+      font-weight: 600;
+      line-height: 1.14;
+      color: var(--text-main);
+      letter-spacing: -0.01em;
+      margin-bottom: 8px;
+    }
+
+    .proposal-title em {
+      font-style: italic;
+      background: linear-gradient(120deg, #ffffff 15%, var(--rose-light) 55%, var(--gold) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .proposal-sub {
+      font-size: 0.86rem;
+      line-height: 1.45;
+      color: var(--text-soft);
+      max-width: 310px;
+      min-height: 2.5em;
+      margin-bottom: 14px;
+      transition: opacity 0.25s ease;
+    }
+
+    /* =========================================
+       8. INTERACTIVE PLAYGROUND ARENA (YES & NO)
+       ========================================= */
+    .arena {
+      position: relative;
+      width: 100%;
+      height: 188px;
+      border-radius: 22px;
+      background: rgba(12, 5, 19, 0.45);
+      border: 1px solid rgba(255, 200, 228, 0.12);
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.32);
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .btn-yes {
+      position: absolute;
+      left: 50%;
+      top: 32px;
+      transform: translate(-50%, 0) scale(1);
+      padding: 14px 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      background: linear-gradient(135deg, #ff5d9e 0%, #ff85b3 48%, #fbbf24 100%);
+      color: #190714;
+      font-family: var(--font-sans);
+      font-size: 0.96rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      cursor: pointer;
+      z-index: 5;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(255, 93, 158, 0.45), 0 0 22px rgba(251, 191, 36, 0.25);
+      transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
+      will-change: transform;
+    }
+
+    /* Continuous light-shimmer sweep */
+    .btn-yes::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(110deg, transparent 0%, rgba(255, 255, 255, 0.55) 50%, transparent 100%);
+      transform: skewX(-20deg);
+      animation: shimmerSweep 2.8s ease-in-out infinite;
+    }
+
+    @keyframes shimmerSweep {
+      0% { left: -120%; }
+      45%, 100% { left: 150%; }
+    }
+
+    .btn-yes:active {
+      filter: brightness(1.08);
+    }
+
+    .btn-no {
+      position: absolute;
+      left: 0;
+      top: 0;
+      padding: 11px 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 220, 238, 0.24);
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--text-soft);
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      z-index: 6;
+      touch-action: none;
+      will-change: transform;
+      transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    /* 6th Attempt Surrender -> Glowing Pink YES */
+    .btn-no.surrendered {
+      background: linear-gradient(135deg, #ff5d9e 0%, #c084fc 100%);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.5);
+      font-weight: 700;
+      box-shadow: 0 10px 28px rgba(255, 93, 158, 0.45);
+    }
+
+    /* =========================================
+       9. CELEBRATION & 3D HOLOGRAPHIC VIP DATE PASS
+       ========================================= */
+    .pass-view {
+      width: 100%;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      opacity: 0;
+      transform: translateY(22px) scale(0.96);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pass-view.active {
+      display: flex;
+    }
+
+    .pass-view.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .pass-celebrate-head {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .pass-celebrate-head h2 {
+      font-family: var(--font-serif);
+      font-size: 1.9rem;
+      font-style: italic;
+      font-weight: 600;
+      background: linear-gradient(120deg, #ffffff 20%, var(--rose-light) 65%, var(--gold) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.15;
+    }
+
+    .pass-celebrate-head p {
+      font-size: 0.8rem;
+      color: var(--text-soft);
+      margin-top: 4px;
+    }
+
+    /* 3D Holographic Ticket */
+    .ticket-perspective {
+      width: 100%;
+      perspective: 1100px;
+      margin-bottom: 16px;
+    }
+
+    .holo-ticket {
+      position: relative;
+      width: 100%;
+      border-radius: 26px;
+      padding: 20px 20px 18px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.13) 0%, rgba(30, 12, 42, 0.88) 55%, rgba(16, 6, 26, 0.95) 100%);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 210, 235, 0.32);
+      box-shadow:
+        0 24px 55px rgba(0, 0, 0, 0.6),
+        0 0 40px rgba(255, 93, 158, 0.22);
+      transform-style: preserve-3d;
+      overflow: hidden;
+      touch-action: none;
+      transition: transform 0.14s ease-out;
+      will-change: transform;
+    }
+
+    /* Diagonal Holographic Rainbow Foil Glare */
+    .holo-glare {
+      position: absolute;
+      inset: -40%;
+      pointer-events: none;
+      background: linear-gradient(
+        118deg,
+        transparent 28%,
+        rgba(255, 93, 158, 0.24) 42%,
+        rgba(251, 191, 36, 0.24) 48%,
+        rgba(96, 165, 250, 0.22) 54%,
+        rgba(192, 132, 252, 0.24) 60%,
+        transparent 74%
+      );
+      transform: translate3d(var(--gx, 0%), var(--gy, 0%), 0);
+      mix-blend-mode: screen;
+      transition: transform 0.12s ease-out;
+    }
+
+    .ticket-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      z-index: 2;
+      margin-bottom: 14px;
+    }
+
+    .ticket-id {
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--text-soft);
+    }
+
+    .confirmed-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #6ee7b7;
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.28);
+    }
+
+    .ticket-guest-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      z-index: 2;
+      margin-bottom: 14px;
+    }
+
+    .guest-meta span {
+      display: block;
+      font-size: 0.62rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .guest-meta h3 {
+      font-family: var(--font-serif);
+      font-size: 2.55rem;
+      font-style: italic;
+      font-weight: 600;
+      line-height: 1.05;
+      background: linear-gradient(120deg, #ffffff 15%, var(--rose-light) 65%, var(--gold) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .mini-heart-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(255, 93, 158, 0.38), rgba(192, 132, 252, 0.18));
+      border: 1px solid rgba(255, 210, 235, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      box-shadow: 0 0 22px rgba(255, 93, 158, 0.35);
+    }
+
+    .ticket-divider {
+      height: 1px;
+      background: repeating-linear-gradient(90deg, rgba(255, 220, 238, 0.28) 0 6px, transparent 6px 12px);
+      margin-bottom: 14px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .ticket-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .ticket-field-label {
+      display: block;
+      font-size: 0.6rem;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .ticket-field-val {
+      display: inline-block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .ticket-field-val.pop-update {
+      animation: valPop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes valPop {
+      0% { transform: scale(0.86); color: var(--gold); }
+      60% { transform: scale(1.07); }
+      100% { transform: scale(1); color: #ffffff; }
+    }
+
+    /* Quick 2-Step Vibe Selector */
+    .selector-panel {
+      width: 100%;
+      border-radius: 22px;
+      padding: 14px 14px 12px;
+      background: rgba(24, 12, 34, 0.52);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      margin-bottom: 14px;
+    }
+
+    .selector-group + .selector-group {
+      margin-top: 12px;
+    }
+
+    .selector-label {
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      text-align: left;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      border: 1px solid rgba(255, 220, 238, 0.16);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-soft);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 0.77rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    .chip.active {
+      background: linear-gradient(135deg, rgba(255, 93, 158, 0.28), rgba(192, 132, 252, 0.26));
+      border-color: var(--rose-light);
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(255, 93, 158, 0.26);
+    }
+
+    .chip:active {
+      transform: scale(0.95);
+    }
+
+    /* Action Buttons */
+    .cta-stack {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .btn-wa {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+      color: #041710;
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      font-weight: 700;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 12px 28px rgba(16, 185, 129, 0.34);
+      transition: transform 0.2s ease;
+    }
+
+    .btn-wa:active {
+      transform: scale(0.97);
+    }
+
+    .secondary-row {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .btn-copy {
+      flex: 1;
+      padding: 12px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border-bright);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .btn-copy:active {
+      transform: scale(0.96);
+    }
+
+    .btn-replay {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.25s ease, color 0.2s ease;
+    }
+
+    .btn-replay:active {
+      transform: rotate(-120deg) scale(0.92);
+    }
+
+    /* =========================================
+       10. TOAST NOTIFICATION
+       ========================================= */
+    .toast {
+      position: fixed;
+      bottom: calc(20px + var(--safe-bottom));
+      left: 50%;
+      transform: translate(-50%, 70px);
+      z-index: 100;
+      padding: 11px 18px;
+      border-radius: 999px;
+      background: rgba(22, 10, 32, 0.95);
+      border: 1px solid var(--rose-light);
+      color: #ffffff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.34s ease;
+    }
+
+    .toast.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Ambient Breathing Aurora -->
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="blob blob-rose"></div>
+    <div class="blob blob-gold"></div>
+    <div class="blob blob-violet"></div>
+  </div>
+
+  <!-- Fullscreen 60fps Canvas: Stardust, Floating Hearts, Tap Bursts & Confetti -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+  <!-- Floating Sound Toggle Button -->
+  <button id="sound-btn" class="sound-btn" type="button" aria-label="Toggle Sound">
+    <svg id="icon-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+    </svg>
+    <svg id="icon-sound-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <line x1="23" y1="9" x2="17" y2="15"></line>
+      <line x1="17" y1="9" x2="23" y2="15"></line>
+    </svg>
+  </button>
+
+  <!-- =========================================
+       SINGLE-SCREEN MOBILE EXPERIENCE
+       ========================================= -->
+  <main class="stage-shell">
+
+    <!-- 1. MAIN DATE PROPOSAL CARD -->
+    <section id="proposal-card" class="proposal-card">
+      <div class="top-badge">
+        <span class="badge-dot"></span>
+        <span>FOR DURGA • ONE QUESTION</span>
+      </div>
+
+      <!-- Dynamic Speech Bubble -->
+      <div id="speech-bubble" class="speech-bubble">Hey Durga ✨</div>
+
+      <!-- Mood-Reactive 3D-Style Glossy Kawaii Heart SVG -->
+      <div id="heart-stage" class="heart-stage">
+        <svg class="heart-svg" viewBox="0 0 200 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Cute animated crystal heart">
+          <defs>
+            <!-- Ruby-Pink 3D Crystal Gradient -->
+            <radialGradient id="heartBodyGrad" cx="34%" cy="26%" r="72%">
+              <stop offset="0%" stop-color="#ffc1dc" />
+              <stop offset="32%" stop-color="#ff5d9e" />
+              <stop offset="78%" stop-color="#c81d66" />
+              <stop offset="100%" stop-color="#6b0f3f" />
+            </radialGradient>
+
+            <!-- Glossy Rim Highlight -->
+            <linearGradient id="glossGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.88" />
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+            </linearGradient>
+
+            <!-- Soft Glow Filter -->
+            <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="8" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+
+            <linearGradient id="goldCrown" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fef08a" />
+              <stop offset="55%" stop-color="#fbbf24" />
+              <stop offset="100%" stop-color="#d97706" />
+            </linearGradient>
+          </defs>
+
+          <!-- Soft Floating Ground Shadow -->
+          <ellipse class="heart-shadow" cx="100" cy="158" rx="44" ry="8" fill="#000000" opacity="0.4" />
+
+          <!-- Pulsing Aura Rings -->
+          <circle class="aura-ring" cx="100" cy="92" r="64" stroke="rgba(255, 130, 185, 0.35)" stroke-width="1.2" stroke-dasharray="5 6" />
+          <circle class="aura-ring" cx="100" cy="92" r="76" stroke="rgba(251, 191, 36, 0.22)" stroke-width="1" />
+
+          <!-- Orbiting Golden Stars -->
+          <g class="orbit-stars">
+            <path d="M168 62 L170 67 L175 69 L170 71 L168 76 L166 71 L161 69 L166 67 Z" fill="#fde047" />
+            <path d="M30 112 L31.6 116 L35.5 117.5 L31.6 119 L30 123 L28.4 119 L24.5 117.5 L28.4 116 Z" fill="#ff9ec4" />
+            <circle cx="154" cy="134" r="2.6" fill="#fef08a" opacity="0.9" />
+            <circle cx="42" cy="48" r="2.2" fill="#c084fc" opacity="0.85" />
+          </g>
+
+          <!-- Main Floating Heart Group -->
+          <g class="heart-float-group">
+            <!-- Celebratory Golden Crown (Hidden until YES) -->
+            <g id="svg-crown" style="display:none;" transform="translate(0, -4)">
+              <path d="M77 36 L82 18 L93 27 L100 13 L107 27 L118 18 L123 36 Z" fill="url(#goldCrown)" stroke="#fff7cc" stroke-width="1.4" stroke-linejoin="round" />
+              <circle cx="100" cy="12" r="2.5" fill="#ffffff" />
+              <circle cx="82" cy="17" r="2" fill="#fde047" />
+              <circle cx="118" cy="17" r="2" fill="#fde047" />
+            </g>
+
+            <!-- 3D Glossy Crystal Heart Silhouette -->
+            <path
+              d="M100 144 C97 144 42 108 42 68 C42 46 58 32 76 32 C88 32 96 39 100 47 C104 39 112 32 124 32 C142 32 158 46 158 68 C158 108 103 144 100 144 Z"
+              fill="url(#heartBodyGrad)"
+              stroke="rgba(255, 228, 242, 0.45)"
+              stroke-width="1.6"
+              filter="url(#softGlow)"
+            />
+
+            <!-- Top-Left Specular Glass Highlight -->
+            <path
+              d="M55 66 C55 50 65 41 76 41 C80 41 82 44 79 47 C69 50 63 58 62 69 C61 73 55 72 55 66 Z"
+              fill="url(#glossGrad)"
+              opacity="0.85"
+            />
+            <circle cx="66" cy="79" r="3" fill="#ffffff" opacity="0.55" />
+
+            <!-- Rosy Cheeks (Intensity changes with mood) -->
+            <ellipse id="cheek-l" cx="72" cy="95" rx="8.5" ry="4.5" fill="#ff2e7e" opacity="0.45" />
+            <ellipse id="cheek-r" cx="128" cy="95" rx="8.5" ry="4.5" fill="#ff2e7e" opacity="0.45" />
+
+            <!-- FACE 0: IDLE (Cute blinking eyes + sweet smile) -->
+            <g id="face-idle">
+              <g class="eye-blink">
+                <circle cx="81" cy="83" r="6.5" fill="#23081a" />
+                <circle cx="79" cy="80.5" r="2.3" fill="#ffffff" />
+                <circle cx="83.5" cy="85.5" r="1.1" fill="#ffffff" />
+              </g>
+              <g class="eye-blink">
+                <circle cx="119" cy="83" r="6.5" fill="#23081a" />
+                <circle cx="117" cy="80.5" r="2.3" fill="#ffffff" />
+                <circle cx="121.5" cy="85.5" r="1.1" fill="#ffffff" />
+              </g>
+              <path d="M93 93 Q100 100 107 93" stroke="#23081a" stroke-width="2.6" stroke-linecap="round" fill="none" />
+            </g>
+
+            <!-- FACE 1: CHEEKY (Raised eyebrow + smirk) -->
+            <g id="face-cheeky" style="display:none;">
+              <path d="M73 73 Q81 69 88 73" stroke="#23081a" stroke-width="2.2" stroke-linecap="round" fill="none" />
+              <path d="M112 70 Q119 64 127 71" stroke="#23081a" stroke-width="2.2" stroke-linecap="round" fill="none" />
+              <circle cx="81" cy="83" r="6" fill="#23081a" />
+              <circle cx="79.5" cy="81" r="2.1" fill="#ffffff" />
+              <circle cx="119" cy="83" r="6" fill="#23081a" />
+              <circle cx="117.5" cy="81" r="2.1" fill="#ffffff" />
+              <path d="M94 94 Q102 98 109 91" stroke="#23081a" stroke-width="2.6" stroke-linecap="round" fill="none" />
+            </g>
+
+            <!-- FACE 2: PUPPY EYES (Big sparkling pleading eyes) -->
+            <g id="face-puppy" style="display:none;">
+              <circle cx="80" cy="82" r="8.2" fill="#23081a" />
+              <circle cx="77.5" cy="79" r="3.2" fill="#ffffff" />
+              <circle cx="83" cy="85.5" r="1.6" fill="#ffffff" />
+              <circle cx="120" cy="82" r="8.2" fill="#23081a" />
+              <circle cx="117.5" cy="79" r="3.2" fill="#ffffff" />
+              <circle cx="123" cy="85.5" r="1.6" fill="#ffffff" />
+              <!-- Cute tiny wobble mouth -->
+              <path d="M94 97 Q100 92 106 97" stroke="#23081a" stroke-width="2.5" stroke-linecap="round" fill="none" />
+              <!-- Tiny glistening sweat drop -->
+              <path class="sweat-drop" d="M138 64 C138 64 143 71 143 74.5 C143 77.5 140.8 79.5 138 79.5 C135.2 79.5 133 77.5 133 74.5 C133 71 138 64 138 64 Z" fill="#93c5fd" stroke="#ffffff" stroke-width="1" />
+            </g>
+
+            <!-- FACE 3: SHOCKED / BLUSHING -->
+            <g id="face-shock" style="display:none;">
+              <circle cx="80" cy="82" r="7.2" fill="#23081a" />
+              <circle cx="78" cy="79.5" r="2.4" fill="#ffffff" />
+              <circle cx="120" cy="82" r="7.2" fill="#23081a" />
+              <circle cx="118" cy="79.5" r="2.4" fill="#ffffff" />
+              <ellipse cx="100" cy="96" rx="4.5" ry="5.5" fill="#23081a" />
+            </g>
+
+            <!-- FACE 4: CELEBRATE (Starry happy eyes + big smile) -->
+            <g id="face-celebrate" style="display:none;">
+              <path d="M80 74 L82.3 80 L88.5 81 L83.8 84.8 L85.2 91 L80 87.5 L74.8 91 L76.2 84.8 L71.5 81 L77.7 80 Z" fill="#fef08a" stroke="#23081a" stroke-width="1.2" />
+              <path d="M120 74 L122.3 80 L128.5 81 L123.8 84.8 L125.2 91 L120 87.5 L114.8 91 L116.2 84.8 L111.5 81 L117.7 80 Z" fill="#fef08a" stroke="#23081a" stroke-width="1.2" />
+              <path d="M90 93 Q100 105 110 93 Z" fill="#23081a" />
+              <path d="M94 98 Q100 103 106 98" stroke="#ff7aa8" stroke-width="2.2" stroke-linecap="round" fill="none" />
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Proposal Headline & Subtext -->
+      <h1 class="proposal-title">Would you go on a <em>date</em> with me?</h1>
+      <p id="proposal-sub" class="proposal-sub">Great coffee, good food, zero awkwardness — promise.</p>
+
+      <!-- Safe-Zone Button Playground -->
+      <div id="arena" class="arena">
+        <button id="btn-yes" class="btn-yes" type="button">Yes, let's go! ✨</button>
+        <button id="btn-no" class="btn-no" type="button">No</button>
+      </div>
+    </section>
+
+    <!-- 2. YES CELEBRATION & 3D HOLOGRAPHIC VIP DATE PASS -->
+    <section id="pass-view" class="pass-view">
+      <div class="pass-celebrate-head">
+        <h2>Best decision ever ✨</h2>
+        <p>Tilt or drag your VIP pass &amp; pick our vibe</p>
+      </div>
+
+      <!-- 3D Interactive Holographic Ticket -->
+      <div class="ticket-perspective">
+        <div id="holo-ticket" class="holo-ticket">
+          <div class="holo-glare"></div>
+
+          <div class="ticket-top">
+            <span class="ticket-id">OFFICIAL DATE PASS • #D01</span>
+            <span class="confirmed-badge">CONFIRMED ✓</span>
+          </div>
+
+          <div class="ticket-guest-row">
+            <div class="guest-meta">
+              <span>VIP Guest</span>
+              <h3>Durga</h3>
+            </div>
+            <div class="mini-heart-badge" aria-hidden="true">💖</div>
+          </div>
+
+          <div class="ticket-divider"></div>
+
+          <div class="ticket-grid">
+            <div>
+              <span class="ticket-field-label">Vibe</span>
+              <span id="ticket-vibe" class="ticket-field-val">☕ Cozy Cafe</span>
+            </div>
+            <div>
+              <span class="ticket-field-label">When</span>
+              <span id="ticket-when" class="ticket-field-val">This Weekend</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2-Step Quick Vibe Selector -->
+      <div class="selector-panel">
+        <div class="selector-group">
+          <div class="selector-label">1. Pick a vibe</div>
+          <div class="chip-row" data-type="vibe">
+            <button class="chip active" type="button" data-val="☕ Cozy Cafe">☕ Cozy Cafe</button>
+            <button class="chip" type="button" data-val="🍕 Food & Walk">🍕 Food &amp; Walk</button>
+            <button class="chip" type="button" data-val="🎬 Movie + Dessert">🎬 Movie + Dessert</button>
+            <button class="chip" type="button" data-val="✨ Surprise Me">✨ Surprise Me</button>
+          </div>
+        </div>
+
+        <div class="selector-group">
+          <div class="selector-label">2. When?</div>
+          <div class="chip-row" data-type="when">
+            <button class="chip active" type="button" data-val="This Weekend">This Weekend</button>
+            <button class="chip" type="button" data-val="Soon!">Soon!</button>
+            <button class="chip" type="button" data-val="You Decide">You Decide</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- WhatsApp + Copy + Replay Actions -->
+      <div class="cta-stack">
+        <a id="btn-wa" class="btn-wa" href="#" target="_blank" rel="noopener noreferrer">
+          Send on WhatsApp 💌
+        </a>
+        <div class="secondary-row">
+          <button id="btn-copy" class="btn-copy" type="button">Copy Reply ✨</button>
+          <button id="btn-replay" class="btn-replay" type="button" aria-label="Replay Proposal" title="Replay">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="1 4 1 10 7 10"></polyline>
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite">Copied! Send it on chat 💌</div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================
+         1. WEB AUDIO SYNTHESIZER & HAPTICS
+         ========================================= */
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function initAudio() {
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+        } catch (e) {}
+      }
+
+      function vibrate(pattern) {
+        try {
+          if (navigator.vibrate) navigator.vibrate(pattern);
+        } catch (e) {}
+      }
+
+      function playChime(freq = 660, dur = 0.25, vol = 0.055, delay = 0) {
+        if (!soundEnabled) return;
+        try {
+          initAudio();
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime + delay;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.03);
+        } catch (e) {}
+      }
+
+      function playCuteBoop() {
+        if (!soundEnabled) return;
+        try {
+          initAudio();
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(640, now + 0.11);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(0.075, now + 0.018);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        } catch (e) {}
+      }
+
+      function playHarpCelebration() {
+        const arpeggio = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.5];
+        arpeggio.forEach((f, idx) => playChime(f, 0.9, 0.06, idx * 0.075));
+      }
+
+      const soundBtn = document.getElementById('sound-btn');
+      const iconSoundOn = document.getElementById('icon-sound-on');
+      const iconSoundOff = document.getElementById('icon-sound-off');
+
+      soundBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        soundEnabled = !soundEnabled;
+        soundBtn.classList.toggle('muted', !soundEnabled);
+        iconSoundOn.style.display = soundEnabled ? 'block' : 'none';
+        iconSoundOff.style.display = soundEnabled ? 'none' : 'block';
+        if (soundEnabled) playChime(740, 0.22, 0.05);
+      });
+
+      /* =========================================
+         2. 60FPS CANVAS: STARDUST, HEARTS & CONFETTI
+         ========================================= */
+      const canvas = document.getElementById('bg-canvas');
+      const ctx = canvas.getContext('2d');
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      const PALETTE = ['#ff5d9e', '#ff9ec4', '#fbbf24', '#c084fc', '#ffffff'];
+
+      let ambient = [];
+      let bursts = [];
+      let confetti = [];
+
+      function drawMiniHeart(x, y, size, color, alpha, rot = 0) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.globalAlpha = Math.max(0, alpha);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        const s = size;
+        ctx.moveTo(0, s * 0.3);
+        ctx.bezierCurveTo(-s, -s * 0.5, -s * 0.5, -s * 1.25, 0, -s * 0.45);
+        ctx.bezierCurveTo(s * 0.5, -s * 1.25, s, -s * 0.5, 0, s * 0.3);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const count = Math.min(Math.floor((W * H) / 16000), 42);
+        ambient = [];
+        for (let i = 0; i < count; i++) {
+          ambient.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            size: Math.random() * 2.2 + 1.1,
+            isHeart: i % 4 === 0,
+            vx: (Math.random() - 0.5) * 0.22,
+            vy: -Math.random() * 0.32 - 0.08,
+            alpha: Math.random() * 0.45 + 0.18,
+            color: PALETTE[Math.floor(Math.random() * PALETTE.length)]
+          });
+        }
+      }
+
+      function spawnBurst(x, y, count = 10) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = Math.random() * 3.0 + 1.0;
+          bursts.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 0.8,
+            size: Math.random() * 4.5 + 2.5,
+            isHeart: i % 2 === 0,
+            rot: (Math.random() - 0.5) * 0.8,
+            life: 1,
+            decay: Math.random() * 0.024 + 0.018,
+            color: PALETTE[Math.floor(Math.random() * PALETTE.length)]
+          });
+        }
+      }
+
+      function fireCelebrationExplosion() {
+        for (let i = 0; i < 95; i++) {
+          const ang = -Math.PI / 2 + (Math.random() - 0.5) * 1.5;
+          const spd = Math.random() * 9 + 4.2;
+          confetti.push({
+            x: W * 0.5 + (Math.random() - 0.5) * 70,
+            y: H * 0.52,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 2,
+            w: Math.random() * 7 + 4,
+            h: Math.random() * 4 + 3,
+            isHeart: i % 3 === 0,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.2,
+            life: 1,
+            color: PALETTE[Math.floor(Math.random() * PALETTE.length)]
+          });
+        }
+      }
+
+      function animateCanvas() {
+        ctx.clearRect(0, 0, W, H);
+
+        // Ambient floating stardust & tiny hearts
+        for (let i = 0; i < ambient.length; i++) {
+          const a = ambient[i];
+          a.x += a.vx;
+          a.y += a.vy;
+          if (a.y < -10) { a.y = H + 10; a.x = Math.random() * W; }
+          if (a.x < -10) a.x = W + 10;
+          if (a.x > W + 10) a.x = -10;
+
+          if (a.isHeart) {
+            drawMiniHeart(a.x, a.y, a.size * 2.1, a.color, a.alpha);
+          } else {
+            ctx.globalAlpha = a.alpha;
+            ctx.fillStyle = a.color;
+            ctx.beginPath();
+            ctx.arc(a.x, a.y, a.size * 0.65, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Tap / dodge bursts
+        for (let i = bursts.length - 1; i >= 0; i--) {
+          const b = bursts[i];
+          b.x += b.vx;
+          b.y += b.vy;
+          b.vx *= 0.95;
+          b.vy *= 0.95;
+          b.life -= b.decay;
+          if (b.life <= 0) { bursts.splice(i, 1); continue; }
+
+          if (b.isHeart) {
+            drawMiniHeart(b.x, b.y, b.size * b.life, b.color, b.life, b.rot);
+          } else {
+            ctx.globalAlpha = b.life;
+            ctx.fillStyle = b.color;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.size * 0.45 * b.life, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Celebration confetti + hearts
+        for (let i = confetti.length - 1; i >= 0; i--) {
+          const c = confetti[i];
+          c.x += c.vx;
+          c.y += c.vy;
+          c.vy += 0.16;
+          c.vx *= 0.99;
+          c.rot += c.vrot;
+          c.life -= 0.0085;
+          if (c.life <= 0 || c.y > H + 30) { confetti.splice(i, 1); continue; }
+
+          if (c.isHeart) {
+            drawMiniHeart(c.x, c.y, c.w * 0.95, c.color, Math.min(c.life * 1.4, 1), c.rot);
+          } else {
+            ctx.save();
+            ctx.translate(c.x, c.y);
+            ctx.rotate(c.rot);
+            ctx.globalAlpha = Math.min(c.life * 1.4, 1);
+            ctx.fillStyle = c.color;
+            ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+            ctx.restore();
+          }
+        }
+
+        ctx.globalAlpha = 1;
+        requestAnimationFrame(animateCanvas);
+      }
+
+      // Subtle tap burst anywhere on screen
+      document.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button, a')) return;
+        spawnBurst(e.clientX, e.clientY, 7);
+      });
+
+      /* =========================================
+         3. MOOD-REACTIVE SVG HEART CONTROLLER
+         ========================================= */
+      const heartStage = document.getElementById('heart-stage');
+      const speechBubble = document.getElementById('speech-bubble');
+      const svgCrown = document.getElementById('svg-crown');
+      const cheekL = document.getElementById('cheek-l');
+      const cheekR = document.getElementById('cheek-r');
+
+      const FACES = {
+        idle: document.getElementById('face-idle'),
+        cheeky: document.getElementById('face-cheeky'),
+        puppy: document.getElementById('face-puppy'),
+        shock: document.getElementById('face-shock'),
+        celebrate: document.getElementById('face-celebrate')
+      };
+
+      function setHeartMood(mood, bubbleText) {
+        Object.keys(FACES).forEach((k) => {
+          FACES[k].style.display = k === mood ? 'block' : 'none';
+        });
+
+        svgCrown.style.display = mood === 'celebrate' ? 'block' : 'none';
+        const blushOpacity = (mood === 'puppy' || mood === 'shock' || mood === 'celebrate') ? '0.82' : '0.45';
+        cheekL.setAttribute('opacity', blushOpacity);
+        cheekR.setAttribute('opacity', blushOpacity);
+
+        heartStage.classList.remove('mood-shock', 'mood-celebrate');
+        void heartStage.offsetWidth;
+        if (mood === 'celebrate') {
+          heartStage.classList.add('mood-celebrate');
+        } else if (mood !== 'idle') {
+          heartStage.classList.add('mood-shock');
+        }
+
+        if (bubbleText) {
+          speechBubble.textContent = bubbleText;
+          speechBubble.classList.remove('pop');
+          void speechBubble.offsetWidth;
+          speechBubble.classList.add('pop');
+        }
+      }
+
+      /* =========================================
+         4. MOBILE-PROOF UNCLICKABLE "NO" ENGINE
+         ========================================= */
+      const proposalCard = document.getElementById('proposal-card');
+      const proposalSub = document.getElementById('proposal-sub');
+      const arena = document.getElementById('arena');
+      const btnYes = document.getElementById('btn-yes');
+      const btnNo = document.getElementById('btn-no');
+
+      const DODGE_STAGES = [
+        {
+          btn: 'Nope?',
+          bubble: 'Nice try, Durga 😌',
+          sub: 'That glowing button is literally right there.',
+          mood: 'cheeky'
+        },
+        {
+          btn: 'Too slow 😜',
+          bubble: 'Oops, thumb slipped? 👀',
+          sub: 'Careful, this button has elite reflexes.',
+          mood: 'shock'
+        },
+        {
+          btn: 'Nice try!',
+          bubble: 'Really? Look at this face 🥺',
+          sub: 'Great coffee, good food, and my treat — still no?',
+          mood: 'puppy'
+        },
+        {
+          btn: 'Give up? 🥺',
+          bubble: 'That button has commitment issues 😂',
+          sub: 'Honestly, tapping Yes is way easier.',
+          mood: 'cheeky'
+        },
+        {
+          btn: 'Almost! ✨',
+          bubble: 'Almost got it... not! ✨',
+          sub: 'One more try and even the No button gives up.',
+          mood: 'puppy'
+        },
+        {
+          btn: 'Okay fine, YES! 💖',
+          bubble: 'Even "No" agrees with me now 💖',
+          sub: 'No more running — both buttons say Yes!',
+          mood: 'celebrate'
+        }
+      ];
+
+      let attempts = 0;
+      let surrendered = false;
+      let noCoords = { x: 0, y: 0 };
+      let lastDodgeTs = 0;
+
+      function placeInitialNo() {
+        const aRect = arena.getBoundingClientRect();
+        const nW = btnNo.offsetWidth || 84;
+        const nH = btnNo.offsetHeight || 42;
+        noCoords.x = Math.max(12, (aRect.width - nW) / 2);
+        noCoords.y = Math.min(aRect.height - nH - 20, 118);
+        btnNo.style.transform = `translate3d(${noCoords.x}px, ${noCoords.y}px, 0)`;
+      }
+
+      function findSafePosition(fingerX, fingerY) {
+        const aRect = arena.getBoundingClientRect();
+        const yRect = btnYes.getBoundingClientRect();
+        const nW = btnNo.offsetWidth;
+        const nH = btnNo.offsetHeight;
+        const pad = 12;
+
+        // YES button bounding box relative to arena (with safety margin)
+        const yesBox = {
+          left: yRect.left - aRect.left - 12,
+          right: yRect.right - aRect.left + 12,
+          top: yRect.top - aRect.top - 12,
+          bottom: yRect.bottom - aRect.top + 12
+        };
+
+        const maxX = Math.max(pad, aRect.width - nW - pad);
+        const maxY = Math.max(pad, aRect.height - nH - pad);
+
+        let best = { x: pad, y: maxY, score: -1 };
+
+        for (let i = 0; i < 45; i++) {
+          const rx = pad + Math.random() * (maxX - pad);
+          const ry = pad + Math.random() * (maxY - pad);
+
+          // Strict collision check against YES button
+          const hitsYes =
+            rx < yesBox.right &&
+            rx + nW > yesBox.left &&
+            ry < yesBox.bottom &&
+            ry + nH > yesBox.top;
+          if (hitsYes) continue;
+
+          const distOld = Math.hypot(rx - noCoords.x, ry - noCoords.y);
+          const distFinger = fingerX != null
+            ? Math.hypot((rx + nW / 2) - (fingerX - aRect.left), (ry + nH / 2) - (fingerY - aRect.top))
+            : distOld;
+
+          const score = Math.min(distOld, distFinger);
+          if (score > best.score) {
+            best = { x: rx, y: ry, score };
+          }
+          if (score > 96) break;
+        }
+        return best;
+      }
+
+      function dodgeNo(e) {
+        if (surrendered) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        // Debounce simultaneous touchstart + pointerdown
+        const now = performance.now();
+        if (now - lastDodgeTs < 140) return;
+        lastDodgeTs = now;
+
+        const rect = btnNo.getBoundingClientRect();
+        spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 10);
+        playCuteBoop();
+        vibrate(20);
+
+        const stage = DODGE_STAGES[Math.min(attempts, DODGE_STAGES.length - 1)];
+        attempts++;
+
+        btnNo.textContent = stage.btn;
+        proposalSub.textContent = stage.sub;
+        setHeartMood(stage.mood, stage.bubble);
+
+        // Smoothly grow YES button up to 1.28x without breaking layout
+        const yesScale = Math.min(1 + attempts * 0.048, 1.28);
+        btnYes.style.transform = `translate(-50%, 0) scale(${yesScale})`;
+        btnYes.style.boxShadow = `0 12px 38px rgba(255, 93, 158, ${0.46 + attempts * 0.06}), 0 0 32px rgba(251, 191, 36, 0.38)`;
+
+        // 6th Attempt: Surrender into glowing pink YES button
+        if (attempts >= 6) {
+          surrendered = true;
+          btnNo.classList.add('surrendered');
+          requestAnimationFrame(() => {
+            const aRect = arena.getBoundingClientRect();
+            const cx = Math.max(12, (aRect.width - btnNo.offsetWidth) / 2);
+            const cy = Math.min(aRect.height - btnNo.offsetHeight - 16, 122);
+            noCoords = { x: cx, y: cy };
+            btnNo.style.transform = `translate3d(${cx}px, ${cy}px, 0) rotate(360deg)`;
+          });
+          return;
+        }
+
+        const touch = e.touches && e.touches[0];
+        const fx = touch ? touch.clientX : e.clientX;
+        const fy = touch ? touch.clientY : e.clientY;
+
+        requestAnimationFrame(() => {
+          const next = findSafePosition(fx, fy);
+          noCoords = { x: next.x, y: next.y };
+          btnNo.style.transform = `translate3d(${next.x}px, ${next.y}px, 0)`;
+        });
+      }
+
+      btnNo.addEventListener('touchstart', dodgeNo, { passive: false });
+      btnNo.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch' || e.pointerType === 'pen') dodgeNo(e);
+      });
+      btnNo.addEventListener('mouseenter', dodgeNo);
+      btnNo.addEventListener('click', (e) => {
+        if (surrendered) {
+          triggerYes();
+        } else {
+          dodgeNo(e);
+        }
+      });
+
+      /* =========================================
+         5. YES CELEBRATION & 3D HOLOGRAPHIC PASS
+         ========================================= */
+      const passView = document.getElementById('pass-view');
+      const holoTicket = document.getElementById('holo-ticket');
+      const ticketVibeEl = document.getElementById('ticket-vibe');
+      const ticketWhenEl = document.getElementById('ticket-when');
+      const btnWa = document.getElementById('btn-wa');
+      const btnCopy = document.getElementById('btn-copy');
+      const btnReplay = document.getElementById('btn-replay');
+      const toastEl = document.getElementById('toast');
+
+      let chosenVibe = '☕ Cozy Cafe';
+      let chosenWhen = 'This Weekend';
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2500);
+      }
+
+      function buildReplyMessage() {
+        return `Hey! It's a YES from Durga 💖 Official Date Pass #D01 confirmed! Vibe: ${chosenVibe} | When: ${chosenWhen}. Can't wait ✨`;
+      }
+
+      function syncTicket(animateField) {
+        ticketVibeEl.textContent = chosenVibe;
+        ticketWhenEl.textContent = chosenWhen;
+        btnWa.href = `https://wa.me/?text=${encodeURIComponent(buildReplyMessage())}`;
+
+        if (animateField) {
+          animateField.classList.remove('pop-update');
+          void animateField.offsetWidth;
+          animateField.classList.add('pop-update');
+        }
+      }
+
+      function triggerYes() {
+        initAudio();
+        setHeartMood('celebrate', 'YAY! Best decision ever 💖');
+        playHarpCelebration();
+        vibrate([30, 40, 60]);
+        fireCelebrationExplosion();
+        setTimeout(fireCelebrationExplosion, 420);
+
+        setTimeout(() => {
+          proposalCard.classList.add('hidden-state');
+          passView.classList.add('active');
+          syncTicket();
+          requestAnimationFrame(() => {
+            passView.classList.add('visible');
+          });
+        }, 520);
+      }
+
+      btnYes.addEventListener('click', triggerYes);
+
+      // 2-Step Chip Selector
+      document.querySelectorAll('.chip-row').forEach((row) => {
+        const type = row.getAttribute('data-type');
+        row.querySelectorAll('.chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            row.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
+            chip.classList.add('active');
+            const val = chip.getAttribute('data-val');
+            if (type === 'vibe') {
+              chosenVibe = val;
+              syncTicket(ticketVibeEl);
+            } else {
+              chosenWhen = val;
+              syncTicket(ticketWhenEl);
+            }
+            playChime(784, 0.2, 0.05);
+            vibrate(12);
+          });
+        });
+      });
+
+      // Copy Reply (iFrame & Mobile Safe)
+      btnCopy.addEventListener('click', () => {
+        const ta = document.createElement('textarea');
+        ta.value = buildReplyMessage();
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, 99999);
+        try {
+          document.execCommand('copy');
+          showToast('Reply copied! Paste it on chat 💌');
+          playChime(880, 0.24, 0.055);
+          vibrate(15);
+        } catch (e) {
+          showToast('Ready to send 💌');
+        }
+        document.body.removeChild(ta);
+      });
+
+      // Replay Button
+      btnReplay.addEventListener('click', () => {
+        attempts = 0;
+        surrendered = false;
+        btnNo.classList.remove('surrendered');
+        btnNo.textContent = 'No';
+        btnYes.style.transform = 'translate(-50%, 0) scale(1)';
+        btnYes.style.boxShadow = '0 10px 30px rgba(255, 93, 158, 0.45), 0 0 22px rgba(251, 191, 36, 0.25)';
+        proposalSub.textContent = 'Great coffee, good food, zero awkwardness — promise.';
+        setHeartMood('idle', 'Hey Durga ✨');
+
+        passView.classList.remove('visible');
+        setTimeout(() => {
+          passView.classList.remove('active');
+          proposalCard.classList.remove('hidden-state');
+          requestAnimationFrame(placeInitialNo);
+        }, 280);
+        playChime(587.33, 0.24, 0.05);
+      });
+
+      /* =========================================
+         6. 3D HOLOGRAPHIC TICKET TILT (TOUCH + MOUSE + GYRO)
+         ========================================= */
+      function applyTicketTilt(normX, normY) {
+        // normX, normY in [-1, 1]
+        const rx = -normY * 11;
+        const ry = normX * 11;
+        holoTicket.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale(1.02)`;
+        holoTicket.style.setProperty('--gx', `${normX * 26}%`);
+        holoTicket.style.setProperty('--gy', `${normY * 18}%`);
+      }
+
+      function resetTicketTilt() {
+        holoTicket.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
+        holoTicket.style.setProperty('--gx', '0%');
+        holoTicket.style.setProperty('--gy', '0%');
+      }
+
+      function handlePointerTilt(clientX, clientY) {
+        const rect = holoTicket.getBoundingClientRect();
+        const nx = Math.max(-1, Math.min(1, ((clientX - rect.left) / rect.width) * 2 - 1));
+        const ny = Math.max(-1, Math.min(1, ((clientY - rect.top) / rect.height) * 2 - 1));
+        applyTicketTilt(nx, ny);
+      }
+
+      holoTicket.addEventListener('mousemove', (e) => handlePointerTilt(e.clientX, e.clientY));
+      holoTicket.addEventListener('mouseleave', resetTicketTilt);
+      holoTicket.addEventListener('touchmove', (e) => {
+        if (e.touches[0]) handlePointerTilt(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      holoTicket.addEventListener('touchend', resetTicketTilt);
+
+      // Gentle mobile deviceorientation tilt
+      window.addEventListener('deviceorientation', (e) => {
+        if (!passView.classList.contains('visible')) return;
+        if (e.gamma == null || e.beta == null) return;
+        const nx = Math.max(-1, Math.min(1, e.gamma / 30));
+        const ny = Math.max(-1, Math.min(1, (e.beta - 45) / 30));
+        applyTicketTilt(nx, ny);
+      }, true);
+
+      /* =========================================
+         7. INIT ON WINDOW LOAD
+         ========================================= */
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+        if (!surrendered && !proposalCard.classList.contains('hidden-state')) {
+          placeInitialNo();
+        }
+      });
+
+      window.onload = function () {
+        resizeCanvas();
+        animateCanvas();
+        placeInitialNo();
+      };
+    })();
+  </script>
+</body>
+</html>
